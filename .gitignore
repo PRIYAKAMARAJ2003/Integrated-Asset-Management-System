@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# SQLite
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+logs/
+
+# Python coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Databricks
+.databricks/
+
+# ML models
+*.pkl
+*.joblib
+*.h5
+*.onnx
+
+# Node
+node_modules/
+dist/
+build/
+
+# React environment files
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Azure
+local.settings.json
+
+# Secrets
+*.pem
+*.key
+secrets/
