@@ -3,45 +3,313 @@ import logging
 
 import azure.functions as func
 
-from storage.blob_storage import BlobStorage
+from database import get_assets
+from ai_service import generate_ai_prediction
+from predictive import calculate_predictive_data
 
 
 app = func.FunctionApp()
 
 
-@app.function_name(name="ProcessTelemetry")
-@app.event_hub_message_trigger(
-    arg_name="event",
-    event_hub_name="messages/events",
-    connection="IOTHUB_CONNECTION"
+# ============================================================
+# HTTP API - GET ASSETS
+# ============================================================
+
+@app.route(
+    route="assets",
+    methods=["GET"],
+    auth_level=func.AuthLevel.ANONYMOUS
 )
-def process_telemetry(event: func.EventHubEvent):
+def get_assets_api(req: func.HttpRequest) -> func.HttpResponse:
+
+    logging.info("Assets API request received.")
 
     try:
 
-        body = event.get_body().decode("utf-8")
+        # Retrieve assets from SQLite database
+        assets = get_assets()
 
         logging.info(
-            "Telemetry Received: %s",
-            body
+            "Retrieved %s assets from SQLite database.",
+            len(assets)
         )
 
-        data = json.loads(body)
-
-        blob = BlobStorage()
-
-        blob.upload_sensor_data(data)
-
-        logging.info(
-            "Telemetry successfully saved to Blob Storage"
+        return func.HttpResponse(
+            json.dumps(assets),
+            status_code=200,
+            mimetype="application/json"
         )
 
     except Exception as ex:
 
         logging.exception(
-            "Error processing telemetry: %s",
-            ex
+            "Error retrieving assets from database."
         )
+
+        return func.HttpResponse(
+            json.dumps({
+                "error": str(ex)
+            }),
+            status_code=500,
+            mimetype="application/json"
+        )
+
+
+@app.route(
+    route="predictive",
+    methods=["GET"],
+    auth_level=func.AuthLevel.ANONYMOUS
+)
+def get_predictive_data(req: func.HttpRequest) -> func.HttpResponse:
+
+    try:
+        data = calculate_predictive_data()
+
+        return func.HttpResponse(
+            json.dumps(data),
+            status_code=200,
+            mimetype="application/json"
+        )
+
+    except Exception as ex:
+
+        logging.exception("Predictive API failed.")
+
+        return func.HttpResponse(
+            json.dumps({
+                "error": str(ex)
+            }),
+            status_code=500,
+            mimetype="application/json"
+        )
+
+@app.route(
+    route="ai/predict",
+    methods=["POST"],
+    auth_level=func.AuthLevel.ANONYMOUS
+)
+def ai_predict(req: func.HttpRequest) -> func.HttpResponse:
+
+    logging.info("AI prediction request received.")
+
+    try:
+        body = req.get_json()
+
+        asset_id = body.get("AssetID")
+
+        if not asset_id:
+            return func.HttpResponse(
+                json.dumps({
+                    "error": "AssetID is required."
+                }),
+                status_code=400,
+                mimetype="application/json"
+            )
+
+        predictive_data = calculate_predictive_data()
+
+        asset = next(
+            (
+                item
+                for item in predictive_data
+                if item["AssetID"] == asset_id
+            ),
+            None
+        )
+
+        if asset is None:
+            return func.HttpResponse(
+                json.dumps({
+                    "error": f"Asset {asset_id} was not found."
+                }),
+                status_code=404,
+                mimetype="application/json"
+            )
+
+        ai_result = generate_ai_prediction(asset)
+
+        result = {
+            "AssetID": asset["AssetID"],
+            "AssetName": asset["AssetName"],
+            "predictive_data": asset,
+            "ai_analysis": ai_result
+        }
+
+        return func.HttpResponse(
+            json.dumps(result),
+            status_code=200,
+            mimetype="application/json"
+        )
+
+    except Exception as ex:
+
+        logging.exception(
+            "AI prediction failed."
+        )
+
+        return func.HttpResponse(
+            json.dumps({
+                "error": str(ex)
+            }),
+            status_code=500,
+            mimetype="application/json"
+        )
+    
+# import json
+# import logging
+
+# import azure.functions as func
+
+# from storage.blob_storage import BlobStorage
+
+
+# app = func.FunctionApp()
+
+
+# # ============================================================
+# # HTTP API - GET ASSETS
+# # ============================================================
+
+# @app.route(
+#     route="assets",
+#     methods=["GET"],
+#     auth_level=func.AuthLevel.ANONYMOUS
+# )
+# def get_assets(req: func.HttpRequest) -> func.HttpResponse:
+
+#     logging.info("Assets API request received.")
+
+#     try:
+
+#         # Temporary asset data for API testing.
+#         # We will connect this to the actual database later.
+
+#         assets = [
+#             {
+#                 "AssetID": "A001",
+#                 "AssetName": "CNC Machine",
+#                 "Category": "Machinery"
+#             },
+#             {
+#                 "AssetID": "A002",
+#                 "AssetName": "Delivery Vehicle",
+#                 "Category": "Vehicle"
+#             },
+#             {
+#                 "AssetID": "A003",
+#                 "AssetName": "Server Rack",
+#                 "Category": "IT Equipment"
+#             },
+#             {
+#                 "AssetID": "A004",
+#                 "AssetName": "HVAC Unit",
+#                 "Category": "Facility"
+#             }
+#         ]
+
+#         return func.HttpResponse(
+#             json.dumps(assets),
+#             status_code=200,
+#             mimetype="application/json"
+#         )
+
+#     except Exception as ex:
+
+#         logging.exception(
+#             "Error retrieving assets."
+#         )
+
+#         return func.HttpResponse(
+#             json.dumps({
+#                 "error": str(ex)
+#             }),
+#             status_code=500,
+#             mimetype="application/json"
+#         )
+
+
+# # ============================================================
+# # EVENT HUB TRIGGER - PROCESS TELEMETRY
+# # ============================================================
+
+# @app.function_name(name="ProcessTelemetry")
+# @app.event_hub_message_trigger(
+#     arg_name="event",
+#     event_hub_name="messages/events",
+#     connection="IOTHUB_CONNECTION"
+# )
+# def process_telemetry(event: func.EventHubEvent):
+
+#     try:
+
+#         body = event.get_body().decode("utf-8")
+
+#         logging.info(
+#             "Telemetry Received: %s",
+#             body
+#         )
+
+#         data = json.loads(body)
+
+#         blob = BlobStorage()
+
+#         blob.upload_sensor_data(data)
+
+#         logging.info(
+#             "Telemetry successfully saved to Blob Storage"
+#         )
+
+#     except Exception as ex:
+
+#         logging.exception(
+#             "Error processing telemetry: %s",
+#             ex
+#         )
+
+# import json
+# import logging
+
+# import azure.functions as func
+
+# from storage.blob_storage import BlobStorage
+
+
+# app = func.FunctionApp()
+
+
+# @app.function_name(name="ProcessTelemetry")
+# @app.event_hub_message_trigger(
+#     arg_name="event",
+#     event_hub_name="messages/events",
+#     connection="IOTHUB_CONNECTION"
+# )
+# def process_telemetry(event: func.EventHubEvent):
+
+#     try:
+
+#         body = event.get_body().decode("utf-8")
+
+#         logging.info(
+#             "Telemetry Received: %s",
+#             body
+#         )
+
+#         data = json.loads(body)
+
+#         blob = BlobStorage()
+
+#         blob.upload_sensor_data(data)
+
+#         logging.info(
+#             "Telemetry successfully saved to Blob Storage"
+#         )
+
+#     except Exception as ex:
+
+#         logging.exception(
+#             "Error processing telemetry: %s",
+#             ex
+#         )
         
 # import json
 # import logging

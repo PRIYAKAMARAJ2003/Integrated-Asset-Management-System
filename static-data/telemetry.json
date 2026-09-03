@@ -1,0 +1,42 @@
+[
+  {
+    "AssetID": "A001",
+    "AssetName": "CNC Machine",
+    "Category": "Machinery",
+    "Temperature": 72.5,
+    "Vibration": 2.1,
+    "Power": 85.4,
+    "Fuel": 78,
+    "Status": "Normal"
+  },
+  {
+    "AssetID": "A002",
+    "AssetName": "Delivery Vehicle",
+    "Category": "Vehicle",
+    "Temperature": 68.2,
+    "Vibration": 1.7,
+    "Power": 72.3,
+    "Fuel": 64,
+    "Status": "Normal"
+  },
+  {
+    "AssetID": "A003",
+    "AssetName": "Server Rack",
+    "Category": "IT Equipment",
+    "Temperature": 85.7,
+    "Vibration": 6.2,
+    "Power": 96.4,
+    "Fuel": 49,
+    "Status": "Critical"
+  },
+  {
+    "AssetID": "A004",
+    "AssetName": "HVAC Unit",
+    "Category": "Facility",
+    "Temperature": 67.0,
+    "Vibration": 1.5,
+    "Power": 71.1,
+    "Fuel": 86,
+    "Status": "Normal"
+  }
+]

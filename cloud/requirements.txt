@@ -1,3 +1,4 @@
 azure-functions
 azure-iot-device
 azure-storage-blob
+google-genai
